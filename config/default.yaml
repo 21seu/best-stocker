@@ -1,0 +1,84 @@
+# best-stocker default configuration
+# All values can be overridden via environment variables
+
+app:
+  name: "best-stocker"
+  locale: "zh_CN"
+  output_dir: "output"
+
+# Data source configuration
+sources:
+  akshare:
+    enabled: true
+    priority: 0        # Lower = higher priority
+    rate_limit_rps: 1.0
+    timeout: 30
+  tushare:
+    enabled: false     # Requires TUSHARE_TOKEN
+    priority: 1
+    rate_limit_rps: 0.5
+    timeout: 30
+  eastmoney:
+    enabled: true
+    priority: 2
+    rate_limit_rps: 0.5
+    timeout: 30
+  juchao:
+    enabled: true
+    priority: 2
+    rate_limit_rps: 0.5
+    timeout: 30
+
+# Cache configuration
+cache:
+  enabled: true
+  directory: "data/cache"
+  ttl_seconds:
+    real_time: 60           # Price, capital flow
+    daily: 3600             # Daily K-line
+    minute: 300             # Intraday data
+    fundamentals: 86400     # Financial statements (1 day)
+    news: 3600              # News items (1 hour)
+    reference: 604800       # Static reference data (1 week)
+
+# Database
+database:
+  url: "sqlite+aiosqlite:///data/best_stocker.db"
+
+# Screening defaults
+screening:
+  scoring_weights:
+    fundamentals: 0.30
+    technical: 0.20
+    capital_flow: 0.20
+    theme: 0.15
+    catalyst_risk: 0.15
+  default_top_n: 50
+  min_daily_turnover_yuan: 50000000    # 5000万
+  exclude_st: true
+  exclude_new_listed_days: 365
+  exclude_consecutive_loss_years: 2
+  exclude_suspended: true
+
+# News monitoring
+news:
+  scan_days_default: 1       # Default scan window (days)
+  scan_days_max: 30
+  alert_importance_min: 4    # Minimum ★ to trigger alert
+  max_news_per_stock: 50
+
+# Technical analysis defaults
+technical:
+  ma_periods: [5, 10, 20, 60, 120, 250]
+  macd_params: {fast: 12, slow: 26, signal: 9}
+  rsi_period: 14
+  kdj_params: {n: 9, m1: 3, m2: 3}
+  bollinger_params: {period: 20, std_mult: 2.0}
+  volume_ma_periods: [5, 10, 20]
+
+# Output formatting
+output:
+  terminal_width: 120
+  color_scheme: "default"
+  show_progress_bars: true
+  decimal_places: 2

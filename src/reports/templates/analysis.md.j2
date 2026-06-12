@@ -1,0 +1,335 @@
+# A股个股深度分析报告：{{ stock_name }}（{{ stock_code }}）
+
+> **生成时间**: {{ generated_at }}
+> **数据截止**: {{ data_cutoff }}
+> **数据来源**: {{ sources | join(', ') }}
+>
+> {% if data_quality_warning %}
+> ⚠️ **数据质量提示**: {{ data_quality_warning }}
+> {% endif %}
+
+---
+
+## 0. 数据说明与风险声明
+
+本报告所有数据来自公开来源，经代码计算验证。
+所有分析不构成投资建议。市场有风险，投资须谨慎。
+
+---
+
+## 1. 公司概览
+
+| 项目 | 内容 | 来源 |
+|---|---|---|
+| 公司全称 | {{ profile.name if profile else '未获取' }} | |
+| 股票代码 | {{ stock_code }} | |
+| 上市板块 | {{ profile.market_segment if profile else '未获取' }} | |
+| 所属交易所 | {{ profile.exchange if profile else '未获取' }} | |
+| 申万一级行业 | {{ profile.industry_sw_l1 if profile else '未获取' }} | |
+| 总市值 | {{ "%.2f 亿元"|format(profile.total_market_cap) if profile and profile.total_market_cap else '未获取' }} | |
+| 流通市值 | {{ "%.2f 亿元"|format(profile.circulating_market_cap) if profile and profile.circulating_market_cap else '未获取' }} | |
+| 主营业务 | {{ profile.main_business if profile and profile.main_business else '未获取' }} | |
+| 实控人 | {{ profile.actual_controller if profile and profile.actual_controller else '未获取' }} | |
+
+---
+
+## 2. 财务基本面
+
+### 2.1 盈利能力
+
+| 指标 | 数值 | 评价 |
+|---|---|---|
+| ROE (TTM) | {{ "%.2f%%"|format(fundamentals.roe_ttm) if fundamentals and fundamentals.roe_ttm else '未获取' }} | {{ roe_assessment }} |
+| ROA (TTM) | {{ "%.2f%%"|format(fundamentals.roa_ttm) if fundamentals and fundamentals.roa_ttm else '未获取' }} | |
+| ROIC (TTM) | {{ "%.2f%%"|format(fundamentals.roic_ttm) if fundamentals and fundamentals.roic_ttm else '未获取' }} | |
+| 毛利率 (TTM) | {{ "%.2f%%"|format(fundamentals.gross_margin_ttm) if fundamentals and fundamentals.gross_margin_ttm else '未获取' }} | |
+| 净利率 (TTM) | {{ "%.2f%%"|format(fundamentals.net_margin_ttm) if fundamentals and fundamentals.net_margin_ttm else '未获取' }} | |
+
+### 2.2 杜邦拆解
+
+{% if fundamentals and fundamentals.dupont %}
+| 因子 | 数值 |
+|---|---|
+| ROE | {{ "%.2f%%"|format(fundamentals.dupont.roe) }} |
+| 净利率 | {{ "%.2f%%"|format(fundamentals.dupont.net_margin) }} |
+| 总资产周转率 | {{ "%.2f"|format(fundamentals.dupont.asset_turnover) }} |
+| 权益乘数 | {{ "%.2f"|format(fundamentals.dupont.equity_multiplier) }} |
+{% else %}
+杜邦拆解数据未获取。
+{% endif %}
+
+### 2.3 成长性
+
+{% if fundamentals and fundamentals.growth %}
+| 指标 | 数值 |
+|---|---|---|
+| 3年营收 CAGR | {{ "%.2f%%"|format(fundamentals.growth.revenue_cagr_3y) if fundamentals.growth.revenue_cagr_3y else '未获取' }} |
+| 3年净利 CAGR | {{ "%.2f%%"|format(fundamentals.growth.profit_cagr_3y) if fundamentals.growth.profit_cagr_3y else '未获取' }} |
+| 最新营收同比 | {{ "%.2f%%"|format(fundamentals.growth.revenue_yoy_latest) if fundamentals.growth.revenue_yoy_latest else '未获取' }} |
+| 最新净利同比 | {{ "%.2f%%"|format(fundamentals.growth.profit_yoy_latest) if fundamentals.growth.profit_yoy_latest else '未获取' }} |
+{% else %}
+成长性数据未获取。
+{% endif %}
+
+### 2.4 现金流质量
+
+{% if fundamentals and fundamentals.cashflow_quality %}
+| 指标 | 数值 | 评价 |
+|---|---|---|
+| 经营现金流/净利润 | {{ "%.2f"|format(fundamentals.cashflow_quality.operating_cf_to_net_income) if fundamentals.cashflow_quality.operating_cf_to_net_income else '未获取' }} | {{ '健康 (>1)' if fundamentals.cashflow_quality.operating_cf_to_net_income and fundamentals.cashflow_quality.operating_cf_to_net_income > 1 else '需关注' }} |
+| 自由现金流 | {{ "%.2f 亿元"|format(fundamentals.cashflow_quality.free_cash_flow) if fundamentals.cashflow_quality.free_cash_flow else '未获取' }} | |
+| 现金流趋势 | {{ fundamentals.cashflow_quality.operating_cf_trend if fundamentals.cashflow_quality.operating_cf_trend else '未获取' }} | |
+{% else %}
+现金流数据未获取。
+{% endif %}
+
+### 2.5 偿债能力
+
+{% if fundamentals and fundamentals.solvency %}
+| 指标 | 数值 | 评价 |
+|---|---|---|
+| 资产负债率 | {{ "%.2f%%"|format(fundamentals.solvency.debt_to_assets) }} | |
+{% if fundamentals.solvency.interest_bearing_debt_ratio %}
+| 有息负债率 | {{ "%.2f%%"|format(fundamentals.solvency.interest_bearing_debt_ratio) }} | |
+{% endif %}
+{% if fundamentals.solvency.current_ratio %}
+| 流动比率 | {{ "%.2f"|format(fundamentals.solvency.current_ratio) }} | |
+{% endif %}
+{% if fundamentals.solvency.goodwill_to_equity %}
+| 商誉/净资产 | {{ "%.2f%%"|format(fundamentals.solvency.goodwill_to_equity) }} | {{ '⚠ 较高 (>30%)' if fundamentals.solvency.goodwill_to_equity > 30 else '正常' }} |
+{% endif %}
+{% else %}
+偿债能力数据未获取。
+{% endif %}
+
+---
+
+## 3. 估值分析
+
+{% if valuation %}
+| 指标 | 当前值 | 近5年分位 | 行业均值 | 判断 |
+|---|---:|---:|---:|---|
+{% if valuation.pe_ttm %}
+| PE (TTM) | {{ "%.2f"|format(valuation.pe_ttm) }} | {{ "%.0f%%"|format(valuation.pe_pct_5y) if valuation.pe_pct_5y else '未获取' }} | {{ "%.1f"|format(valuation.industry_pe_avg) if valuation.industry_pe_avg else '未获取' }} | {{ valuation.valuation_level }} |
+{% endif %}
+{% if valuation.pb %}
+| PB | {{ "%.2f"|format(valuation.pb) }} | {{ "%.0f%%"|format(valuation.pb_pct_5y) if valuation.pb_pct_5y else '未获取' }} | {{ "%.1f"|format(valuation.industry_pb_avg) if valuation.industry_pb_avg else '未获取' }} | |
+{% endif %}
+{% if valuation.peg %}
+| PEG | {{ "%.2f"|format(valuation.peg) }} | — | — | {{ '低估 (<1)' if valuation.peg < 1 else '偏高 (>1)' }} |
+{% endif %}
+{% if valuation.dividend_yield %}
+| 股息率 | {{ "%.2f%%"|format(valuation.dividend_yield) }} | — | — | |
+{% endif %}
+
+**估值评估**: {{ valuation.valuation_summary }}
+{% else %}
+估值数据未获取。
+{% endif %}
+
+---
+
+## 4. 股东与资金动向
+
+{% if capital_flow %}
+| 指标 | 数值 |
+|---|---|
+{% if capital_flow.main_net_inflow %}
+| 当日主力净流入 | {{ "%.2f 亿元"|format(capital_flow.main_net_inflow) }} |
+{% endif %}
+{% if capital_flow.main_net_inflow_5d %}
+| 5日主力净流入 | {{ "%.2f 亿元"|format(capital_flow.main_net_inflow_5d) }} |
+{% endif %}
+{% if capital_flow.main_net_inflow_20d %}
+| 20日主力净流入 | {{ "%.2f 亿元"|format(capital_flow.main_net_inflow_20d) }} |
+{% endif %}
+{% if capital_flow.north_bound_holding %}
+| 北向持股占比 | {{ "%.2f%%"|format(capital_flow.north_bound_holding) }} |
+{% endif %}
+{% if capital_flow.margin_balance %}
+| 融资余额 | {{ "%.2f 亿元"|format(capital_flow.margin_balance) }} |
+{% endif %}
+{% endif %}
+
+---
+
+## 5. 技术面分析
+
+{% if technical %}
+### 5.1 均线系统
+
+| 均线 | 数值 | 价格位置 |
+|---|---:|---|
+{% if technical.ma.ma5 %}
+| MA5 | {{ "%.2f"|format(technical.ma.ma5) }} | {{ technical.price_vs_ma.get('MA5', '-') }} |
+{% endif %}
+{% if technical.ma.ma20 %}
+| MA20 | {{ "%.2f"|format(technical.ma.ma20) }} | {{ technical.price_vs_ma.get('MA20', '-') }} |
+{% endif %}
+{% if technical.ma.ma60 %}
+| MA60 | {{ "%.2f"|format(technical.ma.ma60) }} | {{ technical.price_vs_ma.get('MA60', '-') }} |
+{% endif %}
+{% if technical.ma.ma120 %}
+| MA120 | {{ "%.2f"|format(technical.ma.ma120) }} | {{ technical.price_vs_ma.get('MA120', '-') }} |
+{% endif %}
+{% if technical.ma.ma250 %}
+| MA250 | {{ "%.2f"|format(technical.ma.ma250) }} | |
+{% endif %}
+
+**均线排列**: {{ technical.trend_direction }}
+
+### 5.2 技术指标
+
+| 指标 | 数值 | 信号 |
+|---|---:|---|
+{% if technical.macd %}
+| MACD | DIF={{ "%.2f"|format(technical.macd.dif) }} DEA={{ "%.2f"|format(technical.macd.dea) }} | {{ technical.macd.signal }} |
+{% endif %}
+{% if technical.rsi_14 %}
+| RSI(14) | {{ "%.2f"|format(technical.rsi_14) }} | {{ technical.rsi_status }} |
+{% endif %}
+{% if technical.k is not none %}
+| KDJ | K={{ "%.2f"|format(technical.k) }} D={{ "%.2f"|format(technical.d) }} J={{ "%.2f"|format(technical.j) }} | {{ technical.kdj_status }} |
+{% endif %}
+{% if technical.bollinger_middle %}
+| 布林带 | 上={{ "%.2f"|format(technical.bollinger_upper) }} 中={{ "%.2f"|format(technical.bollinger_middle) }} 下={{ "%.2f"|format(technical.bollinger_lower) }} | {{ technical.bollinger_position }} |
+{% endif %}
+
+### 5.3 风险指标
+
+| 指标 | 数值 |
+|---|---|
+{% if technical.volatility_20d %}
+| 20日波动率 | {{ "%.2f%%"|format(technical.volatility_20d) }} |
+{% endif %}
+{% if technical.max_drawdown_1y %}
+| 1年最大回撤 | {{ "%.2f%%"|format(technical.max_drawdown_1y) }} |
+{% endif %}
+
+### 5.4 支撑与压力
+
+{% if technical.support_levels %}
+- **支撑位**: {{ technical.support_levels[:3] | map('string') | join(', ') }}
+{% endif %}
+{% if technical.resistance_levels %}
+- **压力位**: {{ technical.resistance_levels[:3] | map('string') | join(', ') }}
+{% endif %}
+{% else %}
+技术分析数据未获取。
+{% endif %}
+
+---
+
+## 6. 资金面与交易特征
+
+{% if capital_flow %}
+| 项目 | 内容 |
+|---|---|
+{% if capital_flow.main_net_inflow_5d and capital_flow.main_net_inflow_5d > 0 %}
+| 5日主力 | 净流入 {{ "%.2f"|format(capital_flow.main_net_inflow_5d) }} 亿元 |
+{% elif capital_flow.main_net_inflow_5d %}
+| 5日主力 | 净流出 {{ "%.2f"|format(-capital_flow.main_net_inflow_5d) }} 亿元 |
+{% endif %}
+{% if capital_flow.main_net_inflow_20d and capital_flow.main_net_inflow_20d > 0 %}
+| 20日主力 | 净流入 {{ "%.2f"|format(capital_flow.main_net_inflow_20d) }} 亿元 |
+{% elif capital_flow.main_net_inflow_20d %}
+| 20日主力 | 净流出 {{ "%.2f"|format(-capital_flow.main_net_inflow_20d) }} 亿元 |
+{% endif %}
+{% endif %}
+
+---
+
+## 7. 消息面与题材催化
+
+{% if news %}
+### 近期重要消息
+
+| 时间 | 消息 | 标签 | 重要性 |
+|---|---|---|---|
+{% for n in news[:10] %}
+| {{ n.get('published_at', '-') }} | {{ n.get('title', '-')[:60] }} | {{ n.get('sentiment', '-') }} | ★{{ n.get('importance', 1) }} |
+{% endfor %}
+{% else %}
+近期消息未获取。
+{% endif %}
+
+---
+
+## 8. 行业与竞争格局
+
+{% if industry %}
+- **行业**: {{ industry.get('industry_l1', '未获取') }}
+{% if industry.get('peers') %}
+- **可比公司**: {{ industry.peers[:5] | map(attribute='name') | join(', ') }}
+{% endif %}
+{% else %}
+行业数据未获取。
+{% endif %}
+
+---
+
+## 9. 风险扫描
+
+逐项检查：
+
+| 风险类型 | 状态 | 说明 |
+|---|---|---|
+| 财报风险 | {{ risk_checks.audit if risk_checks else '未检查' }} | |
+| 商誉风险 | {{ '⚠ 商誉/净资产=' + "%.1f%%"|format(fundamentals.solvency.goodwill_to_equity) if fundamentals and fundamentals.solvency and fundamentals.solvency.goodwill_to_equity else '未获取' }} | |
+| 质押风险 | 未获取 | |
+| 解禁风险 | 未获取 | 需查最近3个月解禁计划 |
+| 监管风险 | 未获取 | 需查问询函/关注函/立案 |
+| 流动性风险 | 未获取 | |
+
+---
+
+## 10. 综合评估与情景推演
+
+### 10.1 看多因素
+
+1. {{ bull_factors[0] if bull_factors else '数据不足，无法评估' }}
+2. {{ bull_factors[1] if bull_factors|length > 1 else '' }}
+3. {{ bull_factors[2] if bull_factors|length > 2 else '' }}
+4. {{ bull_factors[3] if bull_factors|length > 3 else '' }}
+5. {{ bull_factors[4] if bull_factors|length > 4 else '' }}
+
+### 10.2 看空因素
+
+1. {{ bear_factors[0] if bear_factors else '数据不足，无法评估' }}
+2. {{ bear_factors[1] if bear_factors|length > 1 else '' }}
+3. {{ bear_factors[2] if bear_factors|length > 2 else '' }}
+4. {{ bear_factors[3] if bear_factors|length > 3 else '' }}
+5. {{ bear_factors[4] if bear_factors|length > 4 else '' }}
+
+### 10.3 风险收益特征
+
+{{ risk_reward_summary }}
+
+---
+
+## 11. 后续关键跟踪指标
+
+1. 下一财报披露时间及预期
+2. 行业政策变化
+3. 北向资金/主力资金流向连续性
+4. 关键均线(MA60/MA120)得失
+5. 大宗交易/增减持动向
+
+---
+
+## 12. 数据来源汇总
+
+{% for src in sources %}
+- {{ src }}
+{% endfor %}
+
+---
+
+## 13. 风险声明
+
+> **本内容由AI基于公开数据生成，仅供学习研究，不构成投资建议。**
+>
+> - 所有分析基于公开可获取的数据，可能存在数据延迟、缺失或错误。
+> - 技术分析、估值分析和财务分析均基于历史数据，不代表未来表现。
+> - 任何投资决策请基于个人独立判断，或咨询持牌专业投资顾问。
+> - **市场有风险，投资须谨慎。过往业绩不预示未来表现。**
